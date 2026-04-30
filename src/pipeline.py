@@ -1,41 +1,33 @@
-# -*- coding: utf-8 -*-
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
-#from sklearn.impute import SimpleImputer
-#from sklearn.preprocessing import StandardScaler, OneHotEncoder No uso el scaler.
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 
+#Agrego la carpeta raíz del proyecto al sistema de búsqueda de Python
 import sys
 import os
 
-#Agregamos la carpeta raíz al path de búsqueda de Python
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+root_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if root_path not in sys.path:
+    sys.path.append(root_path)
 
-from src.transformers import StringNumericExtractor, CombinedAttributesAdder, numeroAString
+from src.transformers import CrearColumnas, NumeroAString
 
-def build_full_pipeline(teleco_train, num_attribs, cat_attribs):
-    #Obtengo los índices numéricos basados en los nombres
-    #Esto busca en qué posición (0, 1, 2...) están las variables
-    lista_columnas = list(teleco_train.columns)
-    num_indices = [lista_columnas.index(col) for col in num_attribs]
-    cat_indices = [lista_columnas.index(col) for col in cat_attribs]
-    
-    #Pipeline de preparación
+def build_full_pipeline(num_cols, cat_cols, servicios_cols):
+    #Pipeline de preparación.
+    #Acá paso las columnas que definí en el notebook.
     prep_pipeline = Pipeline([
-        ('extractor_string', StringNumericExtractor()), 
-        ('num_to_str', numeroAString()),                
-        ('attribs_adder', CombinedAttributesAdder()),   
+        ('crear_col', CrearColumnas(columnas_servicios=servicios_cols, nueva_col_nombre='cantidad_servicios')), 
+        ('num_to_str', NumeroAString(columnas=["SeniorCitizen"])),                
     ])
 
-    #La nueva columna de tiene_servicios_extra será la última (índice 20 si hay 20 cols)
-    cat_indices_extended = cat_indices + [20] 
-
+    #Transformador Final (Encoding)
     full_transformer = ColumnTransformer([
-        #A las columnas numéricas ya les hice lo necesario
-        ("num", "passthrough", num_indices),
-        
-        #Aplico el encoder a las categóricas
-        ("cat", OneHotEncoder(handle_unknown='ignore'), cat_indices_extended),
+        #Escalado:
+        ("num", StandardScaler(), num_cols),
+        #OHE:
+        ("cat", OneHotEncoder(handle_unknown='ignore'), cat_cols),
+        #Agrego la nueva columna que creó el paso anterior
+        ("new_cat", OneHotEncoder(handle_unknown='ignore'), ['cantidad_servicios']),
     ])
 
     return Pipeline([

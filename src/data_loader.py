@@ -3,6 +3,7 @@
 #OBTENCION DE DATOS:
 import os
 from six.moves import urllib
+import pandas as pd
 
 #Configuracion de rutas y URLs:
 
@@ -28,12 +29,9 @@ def fetch_teleco_data(url=DOWNLOAD_URL, path=DATASET_PATH):
     
 
 #CARGA DE DATOS:
-import pandas as pd
-
 def load_teleco_data(path=DATASET_PATH):
     
     #Carga el archivo CSV en un objeto DataFrame de pandas para su análisis.
-    
     #Construye la ruta completa al archivo: "datasets/teleco/teleco.csv"
     csv_path = os.path.join(path, "WA_Fn-UseC_-Telco-Customer-Churn.csv")
     
